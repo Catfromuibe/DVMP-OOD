@@ -1,0 +1,8 @@
+{
+  "pair": "FreeSolv+ToxCast",
+  "auc_mean": 0.8326627218934912,
+  "auc_std": 0.0,
+  "auc_report": "83.27%",
+  "clinic_ref": "82.00\u00b11.16%",
+  "source_run_dir": "outputs_freesolv_best/FreeSolv+ToxCast/run_0"
+}

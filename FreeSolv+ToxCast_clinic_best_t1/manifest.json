@@ -1,0 +1,22 @@
+{
+  "pair": "FreeSolv+ToxCast",
+  "run_id": 0,
+  "seed": 42,
+  "config": "configs/ldm_v4_freesolv_toxcast.yaml",
+  "clinic_ref": "82.00\u00b11.16%",
+  "clinic_margin_pct": 1.0,
+  "clinic_threshold_pct": 83.0,
+  "auc": 0.8326627218934912,
+  "metrics": {
+    "auc": 0.8326627218934912,
+    "fpr95": 0.5538461538461539,
+    "score_type": "s1_cls",
+    "s2_auc": 0.6020118343195267,
+    "fused_auc": 0.6939644970414203
+  },
+  "files": {
+    "pretrain.pt": "GVAE + LDM weights",
+    "classifier.pt": "Hybrid classifier",
+    "results.pt": "Evaluation metrics"
+  }
+}

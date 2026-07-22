@@ -1,0 +1,22 @@
+{
+  "pair": "ClinTox+LIPO",
+  "run_id": 1,
+  "seed": 45,
+  "config": "configs/ldm_v4_clintox_lipo.yaml",
+  "clinic_ref": "71.31\u00b12.10%",
+  "clinic_margin_pct": 1.0,
+  "clinic_threshold_pct": 72.31,
+  "auc": 0.8514883126369612,
+  "metrics": {
+    "auc": 0.8514883126369612,
+    "fpr95": 0.5472972972972973,
+    "score_type": "vmp_proto",
+    "s2_auc": 0.4179373630387144,
+    "fused_auc": 0.6171018991964938
+  },
+  "files": {
+    "pretrain.pt": "GVAE + LDM weights",
+    "classifier.pt": "Hybrid classifier",
+    "results.pt": "Evaluation metrics"
+  }
+}

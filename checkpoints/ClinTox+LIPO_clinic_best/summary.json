@@ -1,0 +1,8 @@
+{
+  "pair": "ClinTox+LIPO",
+  "auc_mean": 0.8514883126369612,
+  "auc_std": 0.0,
+  "auc_report": "85.15%",
+  "clinic_ref": "71.31\u00b12.10%",
+  "source_run_dir": "outputs_clintox_lipo/ClinTox+LIPO/run_1"
+}

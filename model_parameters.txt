@@ -1,0 +1,306 @@
+================================================================================
+DVMP 模型超参数手册
+方法: GVAE + 邻域条件 Latent Diffusion + Hybrid Classifier + 三路 OOD 评分
+配置: configs/ldm_v4.yaml
+================================================================================
+
+【标注说明】
+  [HP]     = 超参数（Hyperparameter），实验前设定、可调优
+  [固定]   = 模型结构/算法固定项，不纳入调参
+  [数据]   = 由数据集决定，非人为设定
+
+【超参数分类】
+  A. 模型结构超参数      model.* / diffusion.* / classifier 结构项
+  B. 损失权重超参数      gvae.* / loss.*
+  C. 训练策略超参数      pretrain.* / classifier 训练项 / optimizer.*
+  D. OOD 评分超参数      ood.*（推理阶段，影响最终 AUROC）
+
+================================================================================
+超参数总表（共 52 个，按类汇总）
+================================================================================
+
+【A. 模型结构超参数 — 7 个】
+  model.hidden_dim              128        GIN 隐层维度
+  model.latent_dim              64         图级潜向量 z 维度
+  model.num_gnn_layers          5          GIN 层数
+  model.dropout                 0.1        Dropout 比率
+  diffusion.timesteps           100        DDPM 扩散步数 T
+  diffusion.beta_start          0.0001     噪声调度 β 起始
+  diffusion.beta_end            0.02       噪声调度 β 终止
+  classifier.proj_dim           128        对比学习投影头维度
+
+【B. 损失权重超参数 — 15 个】
+  gvae.kl_weight                0.0003     KL 散度权重 λ_kl
+  gvae.recon_weight             0.5        重建损失权重 λ_recon
+  loss.mss_weight               3.0        多尺度平滑 MSS 权重 λ_mss
+  loss.mss_scales               [1,2,3,4]  MSS 尺度列表
+  loss.mss_scale_weights        [0.45,0.28,0.18,0.09]  各尺度权重
+  loss.latent_mss_weight        1.0        潜空间 MSS 权重
+  loss.latent_mss_weights       [0.50,0.50] 潜 MSS 子权重
+  loss.latent_mss_aug_weight    0.4        增强潜 MSS 权重
+  loss.latent_mss_aug_weights   [0.30,0.30,0.40]
+  loss.diff_weight              0.7        扩散去噪损失权重 λ_diff
+  loss.neighborhood_weight      0.6        邻域对齐权重 λ_nbr
+  loss.aug_consistency_weight   0.5        增强一致性权重 λ_aug
+  loss.consistency_weight       0.30       同标签对比权重
+  loss.aug_label_consistency_weight  0.20  增强+标签对比权重
+  loss.unsupervised_consistency_weight 0.15 无监督聚类对比权重
+  loss.consistency_temperature  0.07       对比学习温度 τ
+  loss.cluster_num              10         无监督聚类数 K
+
+【C. 训练策略超参数 — 14 个】
+  pretrain.epochs               80         Stage I 训练轮数
+  pretrain.lr                   1e-4       Stage I 学习率
+  pretrain.weight_decay         1e-5       Stage I 权重衰减
+  pretrain.augment_ratio        0.12       扩散增强混合比 ρ
+  pretrain.use_ema              true       是否使用 EMA
+  pretrain.ema_decay            0.999      EMA 衰减系数
+  classifier.epochs             100        Stage II 训练轮数
+  classifier.lr                 5e-4       Stage II 学习率
+  classifier.weight_decay       1e-4       Stage II 权重衰减
+  classifier.temperature        0.15       NT-Xent 温度 τ
+  classifier.view_dropout       0.1        双视图 dropout
+  classifier.emb_consistency_weight  0.4   嵌入一致性权重 λ_emb
+  classifier.supervised_weight  0.15       监督 CE 权重 λ_sup
+  classifier.use_ema            true       分类器 EMA
+  classifier.ema_decay            0.999      分类器 EMA 衰减
+  optimizer.warmup_epochs         5          学习率 warmup 轮数
+  optimizer.min_lr_ratio          0.05       最小学习率比例
+  optimizer.grad_clip             1.0        梯度裁剪阈值
+
+【D. OOD 评分超参数 — 16 个】（推理阶段，对 AUROC 影响最大）
+  ood.num_prototypes            12         原型数量 K
+  ood.prototype_mode            kmeans     原型构建方式
+  ood.prototype_metric          cosine     原型距离度量
+  ood.vmp_samples               20         VMP 扰动采样次数 M
+  ood.vmp_std                   0.006      VMP 权重扰动标准差 σ
+  ood.vmp_seed                  42         VMP 随机种子
+  ood.calibrate_vmp             true       是否 ID 校准 S1
+  ood.use_classifier_vmp        true       是否启用 classifier VMP
+  ood.aug_noise_scale           0.12       S3 扩散增强强度
+  ood.dual_prototype            true       是否双原型 (z + emb)
+  ood.dual_proto_weight         0.35       双原型融合权重 w
+  ood.alpha                     0.10       S1 融合权重 α
+  ood.beta                      0.70       S2 融合权重 β
+  ood.gamma                     0.20       S3 融合权重 γ
+  ood.vmp_proto_weight          0.35       VMP+Proto 融合权重
+  ood.score_type                vmp_proto  默认评分类型
+  ood.auto_select               true       自动选最优分数
+  ood.invert_score              false      是否反转分数方向
+
+================================================================================
+分模块详表（含 [HP]/[固定]/[数据] 标注）
+================================================================================
+
+--------------------------------------------------------------------------------
+模块 1: GIN Encoder（共享骨干）
+文件: src/models/gnn_encoder.py
+--------------------------------------------------------------------------------
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+in_dim              [数据]  (数据集决定)             -         节点特征维度
+hidden_dim          [HP]    model.hidden_dim         128       GIN 隐层宽度 ★★★
+out_dim             [HP]    (=hidden_dim)            128       输出维度
+num_layers (L)      [HP]    model.num_gnn_layers     5         GIN 层数 ★★★
+dropout             [HP]    model.dropout            0.1       Dropout ★
+pool                [固定]  (代码)                   mean      mean pooling
+neighbor_scales     [固定]  (代码)                   [1,2]     邻域平滑尺度
+
+--------------------------------------------------------------------------------
+模块 2: GVAE 图变分自编码器
+文件: src/models/gvae.py
+--------------------------------------------------------------------------------
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+hidden_dim          [HP]    model.hidden_dim         128       编码器隐层 ★★★
+latent_dim (dz)     [HP]    model.latent_dim         64        潜向量维度 ★★★
+num_layers          [HP]    model.num_gnn_layers     5         GIN 层数
+dropout             [HP]    model.dropout            0.1       Dropout
+kl_weight           [HP]    gvae.kl_weight           0.0003    λ_KL ★★
+recon_weight        [HP]    gvae.recon_weight        0.5       λ_recon ★★
+推理 z=μ (非重参数化) [固定]  (算法)                   -         稳定 OOD 评分
+邻域条件 k-hop      [固定]  (算法)                   k∈{1,2}   c = Proj(MultiScalePool)
+
+--------------------------------------------------------------------------------
+模块 3: 邻域条件 Latent Diffusion (LDM)
+文件: src/models/latent_diffusion.py
+--------------------------------------------------------------------------------
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+latent_dim          [HP]    model.latent_dim         64        扩散空间维 ★★★
+hidden_dim (MLP)    [HP]    hidden_dim×2             256       去噪网络隐层
+timesteps (T)       [HP]    diffusion.timesteps      100       扩散步数 ★★★
+beta_start          [HP]    diffusion.beta_start     0.0001    β 调度起点
+beta_end            [HP]    diffusion.beta_end       0.02      β 调度终点
+diff_weight         [HP]    loss.diff_weight         0.7       λ_diff ★★★
+augment_ratio (ρ)   [HP]    pretrain.augment_ratio   0.12      z_aug混合比 ★★
+去噪网络层数=3      [固定]  (结构)                   3层MLP    Linear→SiLU→Linear
+反向去噪起点 t=T/3  [固定]  (算法)                   T/3       S3 增强用
+
+--------------------------------------------------------------------------------
+模块 4: Hybrid Classifier
+文件: src/models/classifier.py
+--------------------------------------------------------------------------------
+参数名                      类型    YAML字段                        默认值
+--------------------------------------------------------------------------------
+hidden_dim                  [HP]    model.hidden_dim                128
+num_layers                  [HP]    model.num_gnn_layers            5
+dropout                     [HP]    model.dropout                   0.1
+proj_dim                    [HP]    classifier.proj_dim             128
+use_projection              [HP]    classifier.use_projection       true
+num_classes                 [数据]  (数据集决定)                    -
+epochs                      [HP]    classifier.epochs               100  ★★★
+lr                          [HP]    classifier.lr                   5e-4 ★★
+temperature (τ)             [HP]    classifier.temperature            0.15 ★★
+view_dropout                [HP]    classifier.view_dropout         0.1  ★★
+emb_consistency_weight      [HP]    classifier.emb_consistency_weight 0.4 ★★
+supervised_weight           [HP]    classifier.supervised_weight    0.15 ★★
+init_from_gvae              [HP]    classifier.init_from_gvae       true
+use_ema / ema_decay         [HP]    classifier.use_ema/ema_decay    0.999
+
+--------------------------------------------------------------------------------
+模块 5: Stage I 预训练损失权重
+文件: src/train/pretrain_ldm.py
+--------------------------------------------------------------------------------
+参数名                          类型    YAML字段                        默认
+--------------------------------------------------------------------------------
+mss_weight                      [HP]    loss.mss_weight                 3.0  ★★★
+mss_scales                      [HP]    loss.mss_scales                 [1,2,3,4]
+mss_scale_weights               [HP]    loss.mss_scale_weights          [0.45,0.28,0.18,0.09]
+latent_mss_weight               [HP]    loss.latent_mss_weight          1.0
+latent_mss_aug_weight           [HP]    loss.latent_mss_aug_weight      0.4
+neighborhood_weight             [HP]    loss.neighborhood_weight        0.6  ★★★
+aug_consistency_weight          [HP]    loss.aug_consistency_weight     0.5
+consistency_weight              [HP]    loss.consistency_weight         0.30 ★★★
+aug_label_consistency_weight    [HP]    loss.aug_label_consistency_weight 0.20
+unsupervised_consistency_weight [HP]    loss.unsupervised_consistency_weight 0.15 ★★★
+consistency_temperature         [HP]    loss.consistency_temperature    0.07
+cluster_num                     [HP]    loss.cluster_num                10
+epochs / lr                     [HP]    pretrain.epochs / pretrain.lr  80 / 1e-4 ★★★
+
+--------------------------------------------------------------------------------
+模块 6: OOD 检测器（推理评分头，无额外可训练权重）
+文件: src/ood/detector.py
+--------------------------------------------------------------------------------
+
+【S1 — VMP 扰动不确定性】
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+vmp_samples (M)     [HP]    ood.vmp_samples          20        扰动采样次数 ★★★
+vmp_std (σ)         [HP]    ood.vmp_std              0.006     扰动标准差 ★★★
+vmp_seed            [HP]    ood.vmp_seed             42        随机种子
+calibrate_vmp       [HP]    ood.calibrate_vmp        true      ID 校准 ★★★
+use_classifier_vmp  [HP]    ood.use_classifier_vmp   true      分类器 VMP ★★
+
+【S2 — 原型距离】
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+num_prototypes (K)  [HP]    ood.num_prototypes       12        原型数 ★★★
+prototype_mode      [HP]    ood.prototype_mode       kmeans    构建方式
+prototype_metric    [HP]    ood.prototype_metric     cosine    距离度量
+dual_prototype      [HP]    ood.dual_prototype       true      双原型开关 ★★★
+dual_proto_weight   [HP]    ood.dual_proto_weight    0.35      z/emb 融合 w ★★★
+
+【S3 — 扩散增强一致性】
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+aug_noise_scale     [HP]    ood.aug_noise_scale      0.12      增强强度 ★★
+
+【分数融合】
+参数名              类型    YAML字段                 默认值    说明
+--------------------------------------------------------------------------------
+alpha (α)           [HP]    ood.alpha                0.10      S1 权重 ★★★
+beta (β)            [HP]    ood.beta                 0.70      S2 权重 ★★★
+gamma (γ)           [HP]    ood.gamma                0.20      S3 权重 ★★★
+vmp_proto_weight    [HP]    ood.vmp_proto_weight     0.35      S1+S2 融合 ★★★
+score_type          [HP]    ood.score_type           vmp_proto 评分选择 ★★★
+auto_select         [HP]    ood.auto_select          true      自动选最优 ★★★
+invert_score        [HP]    ood.invert_score         false     分数反转 ★★
+
+融合公式 [固定]:
+  fused     = α·norm(S1) + β·norm(S2_dual) + γ·norm(S3)
+  vmp_proto = (1-w)·norm(S1) + w·norm(S2)
+
+================================================================================
+最重要超参数 Top-20（调参优先顺序）
+================================================================================
+
+排名  超参数 [HP]                    默认      类别    影响
+--------------------------------------------------------------------------------
+ 1    ood.score_type                vmp_proto  D      最终用哪种 OOD 分数
+ 2    ood.auto_select               true      D      是否自动选最优分数
+ 3    ood.alpha / beta / gamma        0.1/0.7/0.2 D   S1/S2/S3 融合权重
+ 4    ood.num_prototypes            12        D      原型数量
+ 5    ood.vmp_std                   0.006     D      VMP 扰动强度
+ 6    ood.dual_proto_weight         0.35      D      双原型融合
+ 7    ood.vmp_proto_weight          0.35      D      VMP+Proto 融合
+ 8    model.latent_dim              64        A      潜空间维度
+ 9    loss.mss_weight               3.0       B      多尺度平滑损失
+10    loss.neighborhood_weight      0.6       B      邻域对齐
+11    loss.consistency_weight       0.30      B      同标签对比
+12    loss.diff_weight              0.7       B      扩散去噪
+13    loss.unsupervised_consistency_weight 0.15 B   无监督对比
+14    pretrain.epochs               80        C      预训练轮数
+15    classifier.epochs             100       C      分类器轮数
+16    model.hidden_dim              128       A      GNN 容量
+17    model.num_gnn_layers          5         A      GNN 深度
+18    diffusion.timesteps           100       A      扩散步数
+19    pretrain.augment_ratio        0.12      C      增强混合比
+20    ood.aug_noise_scale           0.12      D      S3 增强强度
+
+================================================================================
+非超参数（固定设计，共 8 项，不调）
+================================================================================
+
+  1. GINConv + BatchNorm + ReLU 层结构
+  2. pool = mean pooling
+  3. neighbor_scales = [1, 2]（邻域条件）
+  4. 推理时 z = μ（不用重参数化采样）
+  5. LDM 去噪网络 3 层 MLP 结构
+  6. S3 反向去噪起点 t = T/3
+  7. min-max 归一化后融合（norm 方式固定）
+  8. FUSION_PRESETS 预设权重表（代码内置，可选用）
+
+================================================================================
+各数据集已调优超参数差异
+================================================================================
+
+数据集对          与默认不同的 [HP] 超参数
+--------------------------------------------------------------------------------
+BZR+COX2          (全部默认)
+PTC-MR+MUTAG      beta=0.75, gamma=0.15
+IMDB-B+IMDB-M     alpha=0.48, beta=0.12, gamma=0.40
+                  dual_proto_weight=0.55, score_type=s2_dual
+                  neighborhood_weight=0.72, unsup_consistency=0.40
+FreeSolv+ToxCast  alpha=0.50, beta=0.35, gamma=0.15
+                  num_prototypes=16, vmp_std=0.0045
+                  score_type=s1_cls, vmp_proto_weight=0.52
+                  pretrain.epochs=20, classifier.epochs=30
+ENZYMES+PROTEINS  invert_score=true
+BBBP+BACE         invert_score=true
+
+详见 configs/ldm_v4_<pair>.yaml
+
+================================================================================
+超参数符号对照（论文 ↔ 配置 ↔ 代码）
+================================================================================
+
+符号        含义              配置字段                    代码位置
+--------------------------------------------------------------------------------
+dz          潜空间维度        model.latent_dim            gvae.py, latent_diffusion.py
+L           GIN 层数          model.num_gnn_layers        gnn_encoder.py
+T           扩散步数          diffusion.timesteps         latent_diffusion.py
+ρ           增强混合比        pretrain.augment_ratio      pretrain_ldm.py
+τ           对比温度          loss.consistency_temperature / classifier.temperature
+λ_mss       MSS 权重          loss.mss_weight             pretrain_ldm.py
+λ_diff      扩散权重          loss.diff_weight            pretrain_ldm.py
+λ_nbr       邻域权重          loss.neighborhood_weight    pretrain_ldm.py
+K           原型数            ood.num_prototypes          prototype.py
+σ_vmp       VMP 扰动          ood.vmp_std                 latent_scoring.py
+M           VMP 采样数        ood.vmp_samples             latent_scoring.py
+α,β,γ       三路融合权重      ood.alpha/beta/gamma        detector.py
+w           双原型权重        ood.dual_proto_weight       detector.py
+
+================================================================================
+END
+================================================================================

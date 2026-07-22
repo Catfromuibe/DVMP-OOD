@@ -1,0 +1,33 @@
+# DVMP Python dependencies
+# ─────────────────────────────────────────────────────────────────────────────
+# PyTorch / PyG 需与 CUDA 版本匹配，请优先使用 environment.yml 或 README 中的
+# 「推荐环境（goodd）」安装步骤；不要单独 pip install torch 覆盖已有版本。
+# ─────────────────────────────────────────────────────────────────────────────
+
+# --- 已在 goodd 环境验证的版本（Python 3.9, CUDA 11.3）---
+numpy==1.21.2
+scipy==1.13.1
+scikit-learn==1.0.2
+PyYAML==6.0.3
+tqdm==4.68.1
+networkx==2.7.1
+ogb==1.3.3
+
+# --- PyTorch 生态（按 CUDA 版本从官方 wheel 安装，见 README）---
+# torch==1.11.0+cu113
+# torch-scatter==2.0.9
+# torch-sparse==0.6.14
+# torch-geometric==2.0.4
+
+# --- 较新环境可用（Python ≥3.10, PyTorch ≥2.0, PyG ≥2.4）---
+# numpy>=1.24,<2.0
+# scipy>=1.11
+# scikit-learn>=1.3
+# PyYAML>=6.0
+# tqdm>=4.66
+# networkx>=3.1
+# ogb>=1.3.6
+# torch>=2.0
+# torch-geometric>=2.4
+# torch-scatter>=2.1
+# torch-sparse>=0.6

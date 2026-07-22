@@ -1,0 +1,26 @@
+# Conda 环境：与项目开发/复现一致的 goodd 配置
+# 用法: conda env create -f environment.yml
+#       conda activate goodd
+
+name: goodd
+channels:
+  - pytorch
+  - nvidia
+  - pyg
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - pytorch=1.11.0
+  - cudatoolkit=11.3
+  - pip:
+      - numpy==1.21.2
+      - scipy==1.13.1
+      - scikit-learn==1.0.2
+      - PyYAML==6.0.3
+      - tqdm==4.68.1
+      - networkx==2.7.1
+      - ogb==1.3.3
+      # PyG 扩展需匹配 torch/CUDA，安装后执行 README 中的 pyg wheel 命令
+      - torch-geometric==2.0.4

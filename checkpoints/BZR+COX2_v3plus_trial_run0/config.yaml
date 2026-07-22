@@ -1,0 +1,86 @@
+# Quick v3+ trial (1 run, short epochs) — validate v2 strategies on v3 pipeline
+seed: 42
+num_runs: 1
+device: cuda
+force_retrain: true
+
+data:
+  id_train_ratio: 0.9
+  root: ./data
+  batch_size: 32
+  num_workers: 0
+
+optimizer:
+  betas: [0.9, 0.999]
+  weight_decay: 1.0e-4
+  warmup_epochs: 5
+  min_lr_ratio: 0.05
+  grad_clip: 1.0
+
+model:
+  hidden_dim: 128
+  latent_dim: 64
+  num_gnn_layers: 5
+  dropout: 0.1
+
+gvae:
+  kl_weight: 0.0003
+  recon_weight: 0.5
+
+diffusion:
+  timesteps: 100
+  beta_start: 0.0001
+  beta_end: 0.02
+
+loss:
+  mss_weight: 3.0
+  mss_scales: [1, 2, 3, 4]
+  mss_scale_weights: [0.45, 0.28, 0.18, 0.09]
+  latent_mss_weight: 1.0
+  diff_weight: 0.7
+  neighborhood_weight: 0.6
+  aug_consistency_weight: 0.5
+  consistency_weight: 0.25
+  unsupervised_consistency_weight: 0.35
+  consistency_temperature: 0.07
+  cluster_num: 10
+
+pretrain:
+  epochs: 80
+  lr: 0.0001
+  weight_decay: 1.0e-5
+  augment_ratio: 0.12
+  use_ema: true
+  ema_decay: 0.999
+
+classifier:
+  train_classifier: true
+  mode: hybrid
+  epochs: 100
+  lr: 0.0005
+  weight_decay: 1.0e-4
+  temperature: 0.15
+  proj_dim: 128
+  use_projection: true
+  init_from_gvae: true
+  use_ema: true
+  ema_decay: 0.999
+  view_dropout: 0.1
+  emb_consistency_weight: 0.4
+  supervised_weight: 0.15
+
+ood:
+  prototype_mode: kmeans
+  num_prototypes: 12
+  vmp_samples: 20
+  vmp_std: 0.004
+  aug_noise_scale: 0.12
+  prototype_metric: cosine
+  alpha: 0.05
+  beta: 0.85
+  gamma: 0.10
+  dual_prototype: true
+  dual_proto_weight: 0.35
+  auto_select: true
+
+output_dir: ./outputs_v3plus_trial

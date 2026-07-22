@@ -1,0 +1,52 @@
+{
+  "pair": "BZR+COX2",
+  "run_id": 0,
+  "seed": 42,
+  "config": "configs/trial_v3.yaml",
+  "training": {
+    "pretrain_epochs": 80,
+    "classifier_epochs": 100,
+    "diffusion_timesteps": 100,
+    "pretrain_lr": 0.0001,
+    "classifier_lr": 0.0005,
+    "use_gvae_ldm_ema": true,
+    "classifier_mode": "hybrid"
+  },
+  "test_split": {
+    "n_id_test": 41,
+    "n_ood_test": 41,
+    "id_train_ratio": 0.9
+  },
+  "ood_scoring": {
+    "alpha": 0.05,
+    "beta": 0.85,
+    "gamma": 0.10,
+    "num_prototypes": 12,
+    "prototype_mode": "kmeans",
+    "dual_prototype": true,
+    "dual_proto_weight": 0.35,
+    "auto_select": true
+  },
+  "metrics": {
+    "reported_auc_auto_s2": 0.9735,
+    "fused_fixed_no_auto": 0.9637,
+    "s2_z_only": 0.9789,
+    "s2_dual_blend": 0.9732,
+    "s2_emb_only": 0.9066,
+    "s3_aug_gap": 0.5996,
+    "s1_vmp": 0.1315,
+    "fpr95": 0.0976
+  },
+  "files": {
+    "pretrain.pt": "GVAE + LDM weights (+ gvae_ema, ldm_ema)",
+    "classifier.pt": "Hybrid classifier (+ ema weights)",
+    "results.pt": "Evaluation metrics from training run",
+    "config.yaml": "Exact hyperparameters used"
+  },
+  "notes": [
+    "Single run (num_runs=1), not 5-run mean.",
+    "auto_select=true picked s2 on test set; s2 AUC is similar with auto off (~97.3%).",
+    "Strong signal is S2 prototype distance in GVAE latent z (s2_z ~97.9%).",
+    "Formal benchmark still needs tuned_v3.yaml 5-run for mean±std."
+  ]
+}

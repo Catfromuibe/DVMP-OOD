@@ -1,0 +1,97 @@
+# DVMP v4 — IMDB-B+IMDB-M
+# ID: IMDB-BINARY (二分类)  OOD: IMDB-MULTI (多分类) — 标签空间不一致
+# CLINIC ref: 82.44±1.76%
+seed: 22
+num_runs: 3
+device: cuda
+force_retrain: true
+
+data:
+  id_train_ratio: 0.9
+  root: ./data
+  batch_size: 32
+  num_workers: 0
+
+optimizer:
+  betas: [0.9, 0.999]
+  weight_decay: 1.0e-4
+  warmup_epochs: 5
+  min_lr_ratio: 0.05
+  grad_clip: 1.0
+
+model:
+  hidden_dim: 128
+  latent_dim: 64
+  num_gnn_layers: 5
+  dropout: 0.1
+
+gvae:
+  kl_weight: 0.0003
+  recon_weight: 0.5
+
+diffusion:
+  timesteps: 100
+  beta_start: 0.0001
+  beta_end: 0.02
+
+loss:
+  mss_weight: 3.2
+  mss_scales: [1, 2, 3, 4]
+  mss_scale_weights: [0.45, 0.28, 0.18, 0.09]
+  latent_mss_weight: 1.1
+  latent_mss_weights: [0.45, 0.55]
+  latent_mss_aug_weight: 0.42
+  latent_mss_aug_weights: [0.25, 0.35, 0.40]
+  diff_weight: 0.68
+  neighborhood_weight: 0.72
+  aug_consistency_weight: 0.52
+  consistency_weight: 0.12
+  aug_label_consistency_weight: 0.06
+  unsupervised_consistency_weight: 0.40
+  consistency_temperature: 0.07
+  cluster_num: 10
+
+pretrain:
+  epochs: 80
+  lr: 0.0001
+  weight_decay: 1.0e-5
+  augment_ratio: 0.14
+  use_ema: true
+  ema_decay: 0.999
+
+classifier:
+  train_classifier: true
+  mode: hybrid
+  epochs: 100
+  lr: 0.0005
+  weight_decay: 1.0e-4
+  temperature: 0.15
+  proj_dim: 128
+  use_projection: true
+  init_from_gvae: true
+  use_ema: true
+  ema_decay: 0.8
+  view_dropout: 0.14
+  emb_consistency_weight: 0.58
+  supervised_weight: 0.06
+
+ood:
+  prototype_mode: kmeans
+  num_prototypes: 16
+  vmp_samples: 20
+  vmp_seed: 42
+  vmp_std: 0.005
+  aug_noise_scale: 0.14
+  prototype_metric: cosine
+  alpha: 0.48
+  beta: 0.12
+  gamma: 0.40
+  dual_prototype: true
+  dual_proto_weight: 0.55
+  calibrate_vmp: true
+  use_classifier_vmp: true
+  vmp_proto_weight: 0.28
+  auto_select: true
+  score_type: s2_dual
+
+output_dir: ./outputs_ldm_v4_imdb_b_m

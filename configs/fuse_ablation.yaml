@@ -1,0 +1,22 @@
+# Fuse ablation reference config (eval-only; reuses pair checkpoints)
+# Run: python scripts/run_fuse_ablation.py
+#
+# Variants override only ood.alpha/beta/gamma + score_type=fused + auto_select=false
+seed: 42
+num_runs: 3
+device: cuda
+
+data:
+  id_train_ratio: 0.9
+  root: ./data
+  batch_size: 32
+  num_workers: 0
+
+ood:
+  score_type: fused
+  auto_select: false
+  # per-variant weights set by scripts/run_fuse_ablation.py:
+  # s1: (1,0,0)  s2: (0,1,0)  s3: (0,0,1)
+  # s1_s2: (0.5,0.5,0)  s2_s3: (0,0.5,0.5)  s1_s3: (0.5,0,0.5)
+
+output_dir: ./outputs_fuse_ablation

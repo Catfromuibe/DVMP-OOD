@@ -1,0 +1,106 @@
+# DVMP v4 — anomaly: BZR
+# TU 小分子图（少数类 = OOD）
+# 运行: python main.py --mode anomaly --anomaly-dataset BZR --config configs/ldm_v4_anomaly_bzr.yaml
+seed: 42
+num_runs: 3
+device: cuda
+force_retrain: false
+data:
+  id_train_ratio: 0.9
+  root: ./data
+  batch_size: 32
+  num_workers: 0
+optimizer:
+  betas:
+  - 0.9
+  - 0.999
+  weight_decay: 0.0001
+  warmup_epochs: 5
+  min_lr_ratio: 0.05
+  grad_clip: 1.0
+model:
+  hidden_dim: 128
+  latent_dim: 64
+  num_gnn_layers: 5
+  dropout: 0.1
+gvae:
+  kl_weight: 0.0003
+  recon_weight: 0.5
+diffusion:
+  timesteps: 100
+  beta_start: 0.0001
+  beta_end: 0.02
+loss:
+  mss_weight: 3.0
+  mss_scales:
+  - 1
+  - 2
+  - 3
+  - 4
+  mss_scale_weights:
+  - 0.45
+  - 0.28
+  - 0.18
+  - 0.09
+  latent_mss_weight: 1.0
+  latent_mss_weights:
+  - 0.5
+  - 0.5
+  latent_mss_aug_weight: 0.4
+  latent_mss_aug_weights:
+  - 0.3
+  - 0.3
+  - 0.4
+  diff_weight: 0.7
+  neighborhood_weight: 0.6
+  aug_consistency_weight: 0.5
+  consistency_weight: 0.3
+  aug_label_consistency_weight: 0.2
+  unsupervised_consistency_weight: 0.15
+  consistency_temperature: 0.07
+  cluster_num: 10
+pretrain:
+  epochs: 80
+  lr: 0.0001
+  weight_decay: 1.0e-05
+  augment_ratio: 0.12
+  use_ema: true
+  ema_decay: 0.999
+classifier:
+  train_classifier: true
+  mode: hybrid
+  epochs: 100
+  lr: 0.0005
+  weight_decay: 0.0001
+  temperature: 0.15
+  proj_dim: 128
+  use_projection: true
+  init_from_gvae: true
+  use_ema: true
+  ema_decay: 0.999
+  view_dropout: 0.1
+  emb_consistency_weight: 0.4
+  supervised_weight: 0.15
+  eval_every: 10
+ood:
+  prototype_mode: kmeans
+  num_prototypes: 12
+  vmp_samples: 20
+  vmp_seed: 42
+  vmp_std: 0.006
+  aug_noise_scale: 0.12
+  prototype_metric: cosine
+  alpha: 0.1
+  beta: 0.7
+  gamma: 0.2
+  dual_prototype: true
+  dual_proto_weight: 0.35
+  calibrate_vmp: true
+  use_classifier_vmp: true
+  vmp_proto_weight: 0.35
+  auto_select: true
+  score_type: vmp_proto
+output_dir: ./outputs_anomaly_bzr
+clinic_checkpoint:
+  enabled: false
+  auto_load: false

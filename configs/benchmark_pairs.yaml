@@ -1,0 +1,81 @@
+# Benchmark: 10 ID/OOD dataset pairs (TU + OGB)
+# 90% ID train, 10% ID test + random OOD sample (same count as ID test)
+
+pairs:
+  - name: BZR+COX2
+    id: {source: tu, name: BZR}
+    ood: {source: tu, name: COX2}
+    config: configs/ldm_v4_bzr_cox2.yaml
+  - name: PTC-MR+MUTAG
+    id: {source: tu, name: PTC_MR}
+    ood: {source: tu, name: MUTAG}
+    config: configs/ldm_v4_ptcmr_mutag.yaml
+  - name: AIDS+DHFR
+    id: {source: tu, name: AIDS}
+    ood: {source: tu, name: DHFR}
+    config: configs/ldm_v4_aids_dhfr.yaml
+  - name: ENZYMES+PROTEINS
+    id: {source: tu, name: ENZYMES}
+    ood: {source: tu, name: PROTEINS}
+    config: configs/ldm_v4_enzymes_proteins_tuned.yaml
+    base_config: configs/ldm_v4_enzymes_proteins.yaml
+  - name: IMDB-B+IMDB-M
+    id: {source: tu, name: IMDB-BINARY}
+    ood: {source: tu, name: IMDB-MULTI}
+    config: configs/ldm_v4_imdb_b_m_tuned.yaml
+    base_config: configs/ldm_v4_imdb_b_m.yaml
+  - name: Tox21+SIDER
+    id: {source: ogb, name: ogbg-moltox21}
+    ood: {source: ogb, name: ogbg-molsider}
+    config: configs/ldm_v4_tox21_sider_tuned.yaml
+    base_config: configs/ldm_v4_tox21_sider.yaml
+  - name: FreeSolv+ToxCast
+    id: {source: ogb, name: ogbg-molfreesolv}
+    ood: {source: ogb, name: ogbg-moltoxcast}
+    config: configs/ldm_v4_freesolv_toxcast.yaml
+  - name: BBBP+BACE
+    id: {source: ogb, name: ogbg-molbbbp}
+    ood: {source: ogb, name: ogbg-molbace}
+    config: configs/ldm_v4_bbbp_bace_tuned.yaml
+    base_config: configs/ldm_v4_bbbp_bace.yaml
+  - name: ClinTox+LIPO
+    id: {source: ogb, name: ogbg-molclintox}
+    ood: {source: ogb, name: ogbg-mollipo}
+    config: configs/ldm_v4_clintox_lipo.yaml
+  - name: Esol+MUV
+    id: {source: ogb, name: ogbg-molesol}
+    ood: {source: ogb, name: ogbg-molmuv}
+    config: configs/ldm_v4_esol_muv_tuned.yaml
+    base_config: configs/ldm_v4_esol_muv.yaml
+
+anomaly_datasets:
+  - name: PROTEINS_full
+    config: configs/ldm_v4_anomaly_proteins_full.yaml
+  - name: ENZYMES
+    config: configs/ldm_v4_anomaly_enzymes.yaml
+  - name: AIDS
+    config: configs/ldm_v4_anomaly_aids.yaml
+  - name: DHFR
+    config: configs/ldm_v4_anomaly_dhfr.yaml
+  - name: BZR
+    config: configs/ldm_v4_anomaly_bzr.yaml
+  - name: COX2
+    config: configs/ldm_v4_anomaly_cox2.yaml
+  - name: DD
+    config: configs/ldm_v4_anomaly_dd.yaml
+  - name: NCI1
+    config: configs/ldm_v4_anomaly_nci1.yaml
+  - name: IMDB-BINARY
+    config: configs/ldm_v4_anomaly_imdb_binary.yaml
+  - name: REDDIT-BINARY
+    config: configs/ldm_v4_anomaly_reddit_binary.yaml
+  - name: COLLAB
+    config: configs/ldm_v4_anomaly_collab.yaml
+  - name: HSE
+    config: configs/ldm_v4_anomaly_hse.yaml
+  - name: MMP
+    config: configs/ldm_v4_anomaly_mmp.yaml
+  - name: p53
+    config: configs/ldm_v4_anomaly_p53.yaml
+  - name: PPAR-gamma
+    config: configs/ldm_v4_anomaly_ppar_gamma.yaml
